@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; frame-src http://localhost:* http://127.0.0.1:*; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+  <title>Fixit</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: var(--vscode-font-family, system-ui, sans-serif);
+      font-size: 13px;
+      color: var(--vscode-editor-foreground, #ccc);
+      background: var(--vscode-editor-background, #1e1e1e);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .fixit-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--vscode-panel-border, #333);
+      background: var(--vscode-sideBar-background, #252526);
+      flex-shrink: 0;
+    }
+    .fixit-logo { font-weight: 700; font-size: 14px; letter-spacing: -0.02em; }
+    .fixit-logo span { color: #F5C842; }
+    .fixit-status { font-size: 11px; opacity: 0.5; }
+    .fixit-status.connected { color: #1D9E75; opacity: 1; }
+    .fixit-status.error { color: #E24B4A; opacity: 1; }
+
+    /* ── Main area: iframe + panel ── */
+    .main-area {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* ── iframe ── */
+    .iframe-container {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+    }
+    .iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .iframe-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      opacity: 0.4;
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    /* ── Properties panel (lateral, Figma-style) ── */
+    .props-panel {
+      width: 220px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--vscode-panel-border, #333);
+      background: var(--vscode-sideBar-background, #252526);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .props-panel::-webkit-scrollbar { width: 4px; }
+    .props-panel::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+    }
+
+    .props-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      opacity: 0.35;
+      font-size: 12px;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    .props-empty.hidden { display: none; }
+
+    .props-content { display: none; }
+    .props-content.visible { display: block; }
+
+    .props-section {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--vscode-panel-border, #333);
+    }
+    .props-section:last-child { border-bottom: none; }
+
+    .props-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.4;
+      margin-bottom: 6px;
+    }
+
+    .props-element-name {
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--vscode-editor-font-family, monospace);
+      word-break: break-all;
+    }
+    .props-element-classes {
+      font-size: 10px;
+      opacity: 0.5;
+      margin-top: 2px;
+      font-family: var(--vscode-editor-font-family, monospace);
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    /* ── Dimension grid ── */
+    .dim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+    }
+    .dim-label {
+      font-size: 9px;
+      opacity: 0.4;
+      text-transform: uppercase;
+    }
+    .dim-value {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--vscode-editor-font-family, monospace);
+    }
+
+    /* ── Box model diagram ── */
+    .box-model {
+      width: 100%;
+    }
+    .bm-layer {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .bm-margin {
+      background: rgba(245, 200, 66, 0.06);
+      border: 1px dashed rgba(245, 200, 66, 0.2);
+      border-radius: 4px;
+    }
+    .bm-padding {
+      width: 100%;
+      background: rgba(29, 158, 117, 0.08);
+      border: 1px solid rgba(29, 158, 117, 0.2);
+      border-radius: 3px;
+    }
+    .bm-content-box {
+      width: 100%;
+      padding: 6px;
+      background: rgba(92, 140, 220, 0.1);
+      border: 1px solid rgba(92, 140, 220, 0.2);
+      border-radius: 2px;
+      text-align: center;
+      font-size: 10px;
+      font-family: var(--vscode-editor-font-family, monospace);
+      color: rgba(92, 140, 220, 0.7);
+    }
+    .bm-val {
+      position: absolute;
+      font-size: 9px;
+      font-family: var(--vscode-editor-font-family, monospace);
+    }
+    .bm-val-top { top: 1px; left: 50%; transform: translateX(-50%); }
+    .bm-val-right { right: 3px; top: 50%; transform: translateY(-50%); }
+    .bm-val-bottom { bottom: 1px; left: 50%; transform: translateX(-50%); }
+    .bm-val-left { left: 3px; top: 50%; transform: translateY(-50%); }
+    .bm-margin > .bm-val { color: rgba(245, 200, 66, 0.7); }
+    .bm-padding > .bm-val { color: rgba(29, 158, 117, 0.7); }
+
+    /* ── Color swatches ── */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .color-row:last-child { margin-bottom: 0; }
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.15);
+      flex-shrink: 0;
+    }
+    .color-info { min-width: 0; }
+    .color-label { font-size: 10px; opacity: 0.4; }
+    .color-value {
+      font-size: 11px;
+      font-family: var(--vscode-editor-font-family, monospace);
+    }
+
+    /* ── Info rows ── */
+    .info-row {
+      font-size: 11px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-label { opacity: 0.4; }
+    .info-value {
+      font-family: var(--vscode-editor-font-family, monospace);
+      text-align: right;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Changes badge ── */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .changes-badge {
+      font-size: 10px;
+      background: rgba(245, 200, 66, 0.15);
+      color: #F5C842;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .changes-badge.hidden { display: none; }
+
+    /* ── Warning section ── */
+    .warning-section {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--vscode-panel-border, #333);
+      background: rgba(245, 200, 66, 0.04);
+    }
+    .warning-section.hidden { display: none; }
+    .warning-text {
+      font-size: 11px;
+      color: #F5C842;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="fixit-header">
+    <div class="fixit-logo"><span>F</span>ixit</div>
+    <div class="header-right">
+      <div class="changes-badge hidden" id="changesBadge">0</div>
+      <div class="fixit-status" id="status">Conectando...</div>
+    </div>
+  </div>
+
+  <!-- Main: iframe + properties panel -->
+  <div class="main-area">
+    <div class="iframe-container" id="iframeContainer">
+      <div class="iframe-placeholder" id="placeholder">
+        Esperando la URL del proxy...
+      </div>
+    </div>
+
+    <div class="props-panel">
+      <div class="props-empty" id="propsEmpty">
+        Hace clic en un elemento para inspeccionar sus propiedades
+      </div>
+
+      <div class="props-content" id="propsContent">
+        <!-- Element info -->
+        <div class="props-section">
+          <div class="props-label">Elemento</div>
+          <div class="props-element-name" id="propName">&mdash;</div>
+          <div class="props-element-classes" id="propClasses"></div>
+        </div>
+
+        <!-- Dimensions -->
+        <div class="props-section">
+          <div class="props-label">Dimensiones</div>
+          <div class="dim-grid">
+            <div>
+              <div class="dim-label">W</div>
+              <div class="dim-value" id="propW">&mdash;</div>
+            </div>
+            <div>
+              <div class="dim-label">H</div>
+              <div class="dim-value" id="propH">&mdash;</div>
+            </div>
+            <div>
+              <div class="dim-label">X</div>
+              <div class="dim-value" id="propX">&mdash;</div>
+            </div>
+            <div>
+              <div class="dim-label">Y</div>
+              <div class="dim-value" id="propY">&mdash;</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Box model -->
+        <div class="props-section">
+          <div class="props-label">Box model</div>
+          <div class="box-model">
+            <div class="bm-layer bm-margin">
+              <span class="bm-val bm-val-top" id="bmMT">0</span>
+              <span class="bm-val bm-val-right" id="bmMR">0</span>
+              <span class="bm-val bm-val-bottom" id="bmMB">0</span>
+              <span class="bm-val bm-val-left" id="bmML">0</span>
+              <div class="bm-layer bm-padding">
+                <span class="bm-val bm-val-top" id="bmPT">0</span>
+                <span class="bm-val bm-val-right" id="bmPR">0</span>
+                <span class="bm-val bm-val-bottom" id="bmPB">0</span>
+                <span class="bm-val bm-val-left" id="bmPL">0</span>
+                <div class="bm-content-box">
+                  <span id="bmCW">0</span> &times; <span id="bmCH">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colors -->
+        <div class="props-section">
+          <div class="props-label">Color</div>
+          <div class="color-row">
+            <div class="color-swatch" id="bgSwatch"></div>
+            <div class="color-info">
+              <div class="color-label">Fondo</div>
+              <div class="color-value" id="bgValue">&mdash;</div>
+            </div>
+          </div>
+          <div class="color-row">
+            <div class="color-swatch" id="textSwatch"></div>
+            <div class="color-info">
+              <div class="color-label">Texto</div>
+              <div class="color-value" id="textValue">&mdash;</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Warnings -->
+        <div class="warning-section hidden" id="warningSection">
+          <div class="props-label" style="color:#F5C842;opacity:0.8;">Aviso</div>
+          <div class="warning-text" id="warningText"></div>
+        </div>
+
+        <!-- Layout & Typography -->
+        <div class="props-section">
+          <div class="props-label">Layout</div>
+          <div class="info-row">
+            <span class="info-label">Display</span>
+            <span class="info-value" id="infoDisplay">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Position</span>
+            <span class="info-value" id="infoPosition">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Font</span>
+            <span class="info-value" id="infoFont">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Size</span>
+            <span class="info-value" id="infoFontSize">&mdash;</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Radius</span>
+            <span class="info-value" id="infoRadius">&mdash;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var vscode = acquireVsCodeApi();
+
+    // ── Helpers ──
+    function rgbToHex(rgb) {
+      if (!rgb || rgb === "transparent" || rgb === "rgba(0, 0, 0, 0)") return "transparent";
+      var match = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!match) return rgb;
+      var r = parseInt(match[1]), g = parseInt(match[2]), b = parseInt(match[3]);
+      return "#" + [r, g, b].map(function (c) { return c.toString(16).padStart(2, "0"); }).join("").toUpperCase();
+    }
+
+    function updateProps(data) {
+      document.getElementById("propsEmpty").classList.add("hidden");
+      document.getElementById("propsContent").classList.add("visible");
+
+      document.getElementById("propW").textContent = data.width + "px";
+      document.getElementById("propH").textContent = data.height + "px";
+      document.getElementById("propX").textContent = data.x;
+      document.getElementById("propY").textContent = data.y;
+
+      // Box model
+      if (data.margin) {
+        document.getElementById("bmMT").textContent = data.margin[0];
+        document.getElementById("bmMR").textContent = data.margin[1];
+        document.getElementById("bmMB").textContent = data.margin[2];
+        document.getElementById("bmML").textContent = data.margin[3];
+      }
+      if (data.padding) {
+        document.getElementById("bmPT").textContent = data.padding[0];
+        document.getElementById("bmPR").textContent = data.padding[1];
+        document.getElementById("bmPB").textContent = data.padding[2];
+        document.getElementById("bmPL").textContent = data.padding[3];
+      }
+      document.getElementById("bmCW").textContent = data.width;
+      document.getElementById("bmCH").textContent = data.height;
+
+      // Colors
+      var bg = rgbToHex(data.backgroundColor);
+      var fg = rgbToHex(data.color);
+      document.getElementById("bgSwatch").style.background = data.backgroundColor || "transparent";
+      document.getElementById("bgValue").textContent = bg;
+      document.getElementById("textSwatch").style.background = data.color || "transparent";
+      document.getElementById("textValue").textContent = fg;
+
+      // Layout info
+      document.getElementById("infoDisplay").textContent = data.display || "\u2014";
+      document.getElementById("infoPosition").textContent = data.position || "\u2014";
+      document.getElementById("infoFontSize").textContent = data.fontSize || "\u2014";
+      document.getElementById("infoRadius").textContent = data.borderRadius || "\u2014";
+      if (data.fontFamily) {
+        var shortFont = data.fontFamily.split(",")[0].replace(/['"]/g, "").trim();
+        document.getElementById("infoFont").textContent = shortFont;
+      } else {
+        document.getElementById("infoFont").textContent = "\u2014";
+      }
+    }
+
+    function clearProps() {
+      document.getElementById("propsEmpty").classList.remove("hidden");
+      document.getElementById("propsContent").classList.remove("visible");
+    }
+
+    // ── Messages ──
+    window.addEventListener("message", function (e) {
+      var msg = e.data;
+
+      // From extension
+      if (msg.type === "proxy-ready") {
+        loadApp(msg.url);
+      }
+      if (msg.type === "proxy-error") {
+        document.getElementById("status").textContent = "Error: " + msg.message;
+        document.getElementById("status").className = "fixit-status error";
+      }
+
+      // From overlay inside iframe
+      if (msg.source === "fixit-overlay") {
+        if (msg.type === "selected") {
+          document.getElementById("propName").textContent = msg.label || "\u2014";
+          document.getElementById("propClasses").textContent = msg.className
+            ? "." + msg.className.trim().split(/\s+/).slice(0, 5).join(" .")
+            : "";
+          if (msg.boxModel) updateProps(msg.boxModel);
+        }
+        if (msg.type === "deselected") {
+          clearProps();
+        }
+        if (msg.type === "state-update") {
+          updateProps(msg);
+        }
+        if (msg.type === "changelog-update") {
+          updateChangelog(msg.entries || []);
+        }
+
+      }
+    });
+
+    function updateChangelog(entries) {
+      var badge = document.getElementById("changesBadge");
+      var totalChanges = 0;
+      var warnings = [];
+      for (var i = 0; i < entries.length; i++) {
+        totalChanges += entries[i].changes.length;
+        for (var j = 0; j < entries[i].changes.length; j++) {
+          if (entries[i].changes[j].warning) {
+            warnings.push(entries[i].changes[j]);
+          }
+        }
+      }
+
+      if (totalChanges > 0) {
+        badge.textContent = totalChanges + (totalChanges === 1 ? " cambio" : " cambios");
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      var warnSection = document.getElementById("warningSection");
+      if (warnings.length > 0) {
+        var msgs = warnings.map(function (w) {
+          return "Sobrepasa " + w.property + ": " + w.from;
+        });
+        document.getElementById("warningText").textContent = msgs.join(". ");
+        warnSection.classList.remove("hidden");
+      } else {
+        warnSection.classList.add("hidden");
+      }
+    }
+
+    // ── Load app in iframe ──
+    function loadApp(url) {
+      var container = document.getElementById("iframeContainer");
+      var placeholder = document.getElementById("placeholder");
+      if (placeholder) placeholder.remove();
+
+      var iframe = document.createElement("iframe");
+      iframe.id = "appFrame";
+      iframe.src = url;
+      iframe.addEventListener("load", function () {
+        document.getElementById("status").textContent = "Conectado";
+        document.getElementById("status").className = "fixit-status connected";
+      });
+      iframe.addEventListener("error", function () {
+        document.getElementById("status").textContent = "Error al cargar";
+        document.getElementById("status").className = "fixit-status error";
+      });
+      container.appendChild(iframe);
+    }
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "fixit",
+  "displayName": "Fixit",
+  "description": "Visual editor for React + Tailwind apps",
+  "version": "0.0.1",
+  "publisher": "fixit",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "fixit.open",
+        "title": "Fixit: Open"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node",
+    "watch": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.9.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}
