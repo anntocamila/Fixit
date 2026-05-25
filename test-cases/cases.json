@@ -1,0 +1,150 @@
+[
+  {
+    "_comment": "=== SCOPE CASES (most important) ===",
+    "id": "scope-element-color",
+    "description": "Change border-radius on the dashboard button without touching the acceder button that uses the same class",
+    "componentFile": "Nav.tsx",
+    "editIntent": {
+      "property": "borderRadius",
+      "from": "rounded-full",
+      "to": "rounded-lg",
+      "sourceLocation": { "file": "Nav.tsx", "line": 64, "column": 13 },
+      "elementDescription": "the 'Ir al dashboard' button, NOT the 'Acceder' button below it",
+      "scope": "element"
+    },
+    "expectedBehavior": "Only the dashboard button at line 67 changes from rounded-full to rounded-lg. The acceder button (line 80, identical className) must stay unchanged.",
+    "scopeNote": "VALID: Both buttons (lines 67 and 80) share the exact same className including rounded-full. Only the dashboard button should change."
+  },
+  {
+    "id": "scope-element-spacing",
+    "description": "Change horizontal padding on the dashboard button without touching the acceder button that uses the same padding",
+    "componentFile": "Nav.tsx",
+    "editIntent": {
+      "property": "padding",
+      "from": "px-4",
+      "to": "px-6",
+      "sourceLocation": { "file": "Nav.tsx", "line": 64, "column": 13 },
+      "elementDescription": "the 'Ir al dashboard' button, NOT the 'Acceder' button",
+      "scope": "element"
+    },
+    "expectedBehavior": "Only px-4 on the dashboard button (line 67) changes to px-6. The acceder button (line 80, also px-4) must stay unchanged.",
+    "scopeNote": "VALID: Both buttons (lines 67 and 80) share px-4. Only the dashboard button should change."
+  },
+  {
+    "id": "scope-global-token",
+    "description": "Change absolute positioning globally across the entire file",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "position",
+      "from": "absolute",
+      "to": "fixed",
+      "sourceLocation": { "file": "Hero.tsx", "line": 1, "column": 1 },
+      "elementDescription": "all elements using absolute positioning",
+      "scope": "token-global"
+    },
+    "expectedBehavior": "ALL occurrences of 'absolute' in the file become 'fixed' (lines 51, 63, 130).",
+    "scopeNote": "VALID: 3 elements share 'absolute' (lines 51, 63, 130). Adapted from textColor to position — no Tailwind text-color classes exist in Hero.tsx."
+  },
+
+  {
+    "_comment": "=== BASIC STYLE CASES ===",
+    "id": "color-simple",
+    "description": "Change the custom background class of the CTA button",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "btn-yellow",
+      "to": "btn-brand-primary",
+      "sourceLocation": { "file": "Hero.tsx", "line": 110, "column": 17 },
+      "elementDescription": "the CTA button",
+      "scope": "element"
+    },
+    "expectedBehavior": "btn-yellow on the button (className at line 113) changes to btn-brand-primary"
+  },
+  {
+    "id": "spacing-change",
+    "description": "Change horizontal padding on the triad container",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "padding",
+      "from": "px-40",
+      "to": "px-48",
+      "sourceLocation": { "file": "Hero.tsx", "line": 129, "column": 7 },
+      "elementDescription": "the triad brand-signature container at the bottom",
+      "scope": "element"
+    },
+    "expectedBehavior": "px-40 on the triad container (className at line 130) changes to px-48"
+  },
+  {
+    "id": "font-change",
+    "description": "Change font family on the main heading",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "fontFamily",
+      "from": "font-hero",
+      "to": "font-display",
+      "sourceLocation": { "file": "Hero.tsx", "line": 76, "column": 13 },
+      "elementDescription": "the page title h1",
+      "scope": "element"
+    },
+    "expectedBehavior": "font-hero on the h1 (className at line 77) changes to font-display"
+  },
+  {
+    "id": "sizing-change",
+    "description": "Change max-width of the text container",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "maxWidth",
+      "from": "max-w-[560px]",
+      "to": "max-w-lg",
+      "sourceLocation": { "file": "Hero.tsx", "line": 74, "column": 11 },
+      "elementDescription": "the text content container div",
+      "scope": "element"
+    },
+    "expectedBehavior": "max-w-[560px] on the text container at line 74 changes to max-w-lg"
+  },
+
+  {
+    "_comment": "=== COMPLEXITY CASES ===",
+    "id": "nested-element",
+    "description": "Change font on a deeply nested subtitle without touching parent/sibling styles",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "fontFamily",
+      "from": "font-body",
+      "to": "font-display",
+      "sourceLocation": { "file": "Hero.tsx", "line": 94, "column": 13 },
+      "elementDescription": "the subtitle paragraph nested inside section > div > div > div > p",
+      "scope": "element"
+    },
+    "expectedBehavior": "Only the subtitle <p> font changes. Parent containers and sibling h1 (font-hero) keep their classes."
+  },
+  {
+    "id": "conditional-class",
+    "description": "Change a background color inside a ternary conditional expression",
+    "componentFile": "Nav.tsx",
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "bg-amanecer/90",
+      "to": "bg-white/90",
+      "sourceLocation": { "file": "Nav.tsx", "line": 27, "column": 5 },
+      "elementDescription": "the scrolled-state background in the header's ternary (scrolled ? '...' : '')",
+      "scope": "element"
+    },
+    "expectedBehavior": "Only bg-amanecer/90 inside the ternary true-branch (line 30) changes to bg-white/90. The static classes (fixed, z-50, etc.) and the false branch stay unchanged."
+  },
+  {
+    "id": "combined-edit",
+    "description": "Change overflow behavior on the main section container",
+    "componentFile": "Hero.tsx",
+    "editIntent": {
+      "property": "overflow",
+      "from": "overflow-hidden",
+      "to": "overflow-visible",
+      "sourceLocation": { "file": "Hero.tsx", "line": 42, "column": 5 },
+      "elementDescription": "the main <section> hero container",
+      "scope": "element"
+    },
+    "expectedBehavior": "overflow-hidden on the section (className at line 44) changes to overflow-visible"
+  }
+]

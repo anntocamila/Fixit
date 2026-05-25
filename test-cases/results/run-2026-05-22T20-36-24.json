@@ -1,0 +1,242 @@
+[
+  {
+    "caseId": "scope-element-color",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "borderRadius",
+      "from": "rounded-full",
+      "to": "rounded-lg",
+      "sourceLocation": {
+        "file": "Nav.tsx",
+        "line": 64,
+        "column": 13
+      },
+      "elementDescription": "the 'Ir al dashboard' button, NOT the 'Acceder' button below it",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPcdv51BibDLimRYy6\"}"
+  },
+  {
+    "caseId": "scope-element-spacing",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "padding",
+      "from": "px-4",
+      "to": "px-6",
+      "sourceLocation": {
+        "file": "Nav.tsx",
+        "line": 64,
+        "column": 13
+      },
+      "elementDescription": "the 'Ir al dashboard' button, NOT the 'Acceder' button",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPe3Fs8c1aut2eNuj7\"}"
+  },
+  {
+    "caseId": "scope-global-token",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "position",
+      "from": "absolute",
+      "to": "fixed",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 1,
+        "column": 1
+      },
+      "elementDescription": "all elements using absolute positioning",
+      "scope": "token-global"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPf9yWhs1ARJuHKd8u\"}"
+  },
+  {
+    "caseId": "color-simple",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "btn-yellow",
+      "to": "btn-brand-primary",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 110,
+        "column": 17
+      },
+      "elementDescription": "the CTA button",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPgT7gN9JBb6F7ALCq\"}"
+  },
+  {
+    "caseId": "spacing-change",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "padding",
+      "from": "px-40",
+      "to": "px-48",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 129,
+        "column": 7
+      },
+      "elementDescription": "the triad brand-signature container at the bottom",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPhZ695es3yvBJHPr9\"}"
+  },
+  {
+    "caseId": "font-change",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "fontFamily",
+      "from": "font-hero",
+      "to": "font-display",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 76,
+        "column": 13
+      },
+      "elementDescription": "the page title h1",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPii3LWAtMD2BhAwDQ\"}"
+  },
+  {
+    "caseId": "sizing-change",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "maxWidth",
+      "from": "max-w-[560px]",
+      "to": "max-w-lg",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 74,
+        "column": 11
+      },
+      "elementDescription": "the text content container div",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPjpm9rypXSi7zfFe1\"}"
+  },
+  {
+    "caseId": "nested-element",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "fontFamily",
+      "from": "font-body",
+      "to": "font-display",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 94,
+        "column": 13
+      },
+      "elementDescription": "the subtitle paragraph nested inside section > div > div > div > p",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPkt1oMRWeFAfAJRCf\"}"
+  },
+  {
+    "caseId": "conditional-class",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "bg-amanecer/90",
+      "to": "bg-white/90",
+      "sourceLocation": {
+        "file": "Nav.tsx",
+        "line": 27,
+        "column": 5
+      },
+      "elementDescription": "the scrolled-state background in the header's ternary (scrolled ? '...' : '')",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPnAQmwXAxoaA9JekS\"}"
+  },
+  {
+    "caseId": "combined-edit",
+    "originalCode": "",
+    "modifiedCode": "",
+    "diff": "",
+    "rubric": {
+      "checks": [],
+      "linesChanged": 0,
+      "gatePass": false
+    },
+    "editIntent": {
+      "property": "overflow",
+      "from": "overflow-hidden",
+      "to": "overflow-visible",
+      "sourceLocation": {
+        "file": "Hero.tsx",
+        "line": 42,
+        "column": 5
+      },
+      "elementDescription": "the main <section> hero container",
+      "scope": "element"
+    },
+    "error": "404 {\"type\":\"error\",\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-sonnet-4-20250514\"},\"request_id\":\"req_011CbJFPoEu23JEnTXUW2cZL\"}"
+  }
+]

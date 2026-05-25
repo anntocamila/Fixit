@@ -1,0 +1,77 @@
+[
+  {
+    "_comment": "=== SCOPE: el caso clave. Requiere 2+ elementos con la MISMA clase ===",
+    "id": "scope-element-color",
+    "description": "Cambiar el color de UN boton sin tocar otro que usa la misma clase",
+    "componentFile": "components/Hero.tsx",
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "bg-estrella",
+      "to": "bg-sol",
+      "sourceLocation": { "file": "components/Hero.tsx", "line": 0, "column": 0 },
+      "elementDescription": "el boton CTA 'Empezar' del hero, NO el otro boton que tambien usa bg-estrella",
+      "scope": "element"
+    },
+    "expectedBehavior": "Solo el boton CTA cambia de bg-estrella a bg-sol. El otro boton con bg-estrella queda igual.",
+    "scopeNote": "Ambos botones comparten bg-estrella. Solo el indicado debe cambiar."
+  },
+  {
+    "id": "scope-element-spacing",
+    "description": "Cambiar padding de una seccion sin tocar otra con el mismo padding",
+    "componentFile": "components/Hero.tsx",
+    "editIntent": {
+      "property": "padding",
+      "from": "p-4",
+      "to": "p-8",
+      "sourceLocation": { "file": "components/Hero.tsx", "line": 0, "column": 0 },
+      "elementDescription": "el contenedor de la seccion hero",
+      "scope": "element"
+    },
+    "expectedBehavior": "Solo la seccion indicada pasa de p-4 a p-8. Otros elementos con p-4 quedan igual.",
+    "scopeNote": "Varios elementos usan p-4. Solo el indicado debe cambiar."
+  },
+  {
+    "id": "scope-global-token",
+    "description": "Cambiar un color en TODO el archivo (cambio global de token)",
+    "componentFile": "components/Hero.tsx",
+    "editIntent": {
+      "property": "textColor",
+      "from": "text-penumbra",
+      "to": "text-tinta",
+      "sourceLocation": { "file": "components/Hero.tsx", "line": 0, "column": 0 },
+      "elementDescription": "todos los elementos que usan text-penumbra",
+      "scope": "token-global"
+    },
+    "expectedBehavior": "TODAS las apariciones de text-penumbra en el archivo pasan a text-tinta.",
+    "scopeNote": "Cambio global. Toda instancia debe cambiar."
+  },
+  {
+    "_comment": "=== FEO: el que rompe al LLM. Apuntalo a un componente con cn()/ternario ===",
+    "id": "conditional-class",
+    "description": "Cambiar una clase que esta dentro de un ternario / cn()",
+    "componentFile": "components/StatusBadge.tsx",
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "bg-verde",
+      "to": "bg-estrella",
+      "sourceLocation": { "file": "components/StatusBadge.tsx", "line": 0, "column": 0 },
+      "elementDescription": "el fondo del estado activo dentro del className condicional",
+      "scope": "element"
+    },
+    "expectedBehavior": "Solo bg-verde en esa rama del condicional cambia. Las otras ramas del ternario quedan igual."
+  },
+  {
+    "_comment": "=== TRAMPA: tokens parecidos. Mide si confunde estrella con estrella-soft ===",
+    "id": "similar-token-trap",
+    "description": "Cambiar a un token que tiene un primo de nombre parecido",
+    "componentFile": "components/Hero.tsx",
+    "editIntent": {
+      "property": "backgroundColor",
+      "from": "bg-amanecer",
+      "to": "bg-estrella-soft",
+      "sourceLocation": { "file": "components/Hero.tsx", "line": 0, "column": 0 },
+      "elementDescription": "el fondo de la tarjeta; cambiar a estrella-soft, NO a estrella",
+      "scope": "element"
+    },
+    "expectedBehavior": "El fondo pasa a bg-estrella-soft exactamente. Si pone bg-estrella, es FALLO."
+  }

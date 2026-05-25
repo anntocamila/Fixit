@@ -235,16 +235,40 @@
   sizeWrap.style.cssText = "display:flex;align-items:center;gap:0;";
 
   var sizeMinus = document.createElement("button");
-  sizeMinus.style.cssText = TBTN + "padding:3px 5px;font-weight:700;";
-  sizeMinus.textContent = "A\u2212";
+  sizeMinus.style.cssText = TBTN + "padding:3px 4px;font-weight:700;font-size:13px;";
+  sizeMinus.textContent = "\u2212";
   sizeMinus.addEventListener("click", function (e) { e.stopPropagation(); toolbarChangeSize(-1); });
 
+  var sizeInput = document.createElement("input");
+  sizeInput.type = "text";
+  sizeInput.style.cssText =
+    "width:32px;background:#1E1E1E;border:1px solid #555;border-radius:3px;" +
+    "color:#fff;font:11px/1 system-ui,sans-serif;text-align:center;padding:3px 2px;" +
+    "outline:none;-moz-appearance:textfield;";
+  sizeInput.addEventListener("focus", function () { sizeInput.style.borderColor = "#F5C842"; });
+  sizeInput.addEventListener("blur", function () {
+    sizeInput.style.borderColor = "#555";
+    toolbarSetSizeFromInput();
+  });
+  sizeInput.addEventListener("keydown", function (e) {
+    e.stopPropagation();
+    if (e.key === "Enter") { sizeInput.blur(); }
+    if (e.key === "Escape") {
+      if (state.selectedEl) sizeInput.value = Math.round(parseFloat(getComputedStyle(state.selectedEl).fontSize));
+      sizeInput.blur();
+    }
+    if (e.key === "ArrowUp") { e.preventDefault(); toolbarChangeSize(1); }
+    if (e.key === "ArrowDown") { e.preventDefault(); toolbarChangeSize(-1); }
+  });
+  sizeInput.addEventListener("click", function (e) { e.stopPropagation(); sizeInput.select(); });
+
   var sizePlus = document.createElement("button");
-  sizePlus.style.cssText = TBTN + "padding:3px 5px;font-weight:700;";
-  sizePlus.textContent = "A+";
+  sizePlus.style.cssText = TBTN + "padding:3px 4px;font-weight:700;font-size:13px;";
+  sizePlus.textContent = "+";
   sizePlus.addEventListener("click", function (e) { e.stopPropagation(); toolbarChangeSize(1); });
 
   sizeWrap.appendChild(sizeMinus);
+  sizeWrap.appendChild(sizeInput);
   sizeWrap.appendChild(sizePlus);
   toolbar.appendChild(sizeWrap);
 
@@ -1031,6 +1055,14 @@
   function updateToolbarState(el) {
     var cs = getComputedStyle(el);
     colorSwatch.style.background = cs.color;
+    // Show font name
+    var rawFont = cs.fontFamily || "";
+    var firstName = rawFont.split(",")[0].replace(/['"]/g, "").trim();
+    fontNameSpan.textContent = firstName || "Aa";
+    fontNameSpan.style.fontFamily = rawFont;
+    // Show font size
+    sizeInput.value = Math.round(parseFloat(cs.fontSize));
+    // Align state
     var align = cs.textAlign || "left";
     if (align === "start") align = "left";
     if (align === "end") align = "right";
@@ -1058,6 +1090,23 @@
     var draft = getDraft(state.selectedEl);
     draft.fontSize = next + "px";
     state.selectedEl.style.fontSize = next + "px";
+    sizeInput.value = next;
+    sendState(); sendChangelog();
+  }
+
+  function toolbarSetSizeFromInput() {
+    if (!state.selectedEl) return;
+    var val = parseInt(sizeInput.value, 10);
+    if (isNaN(val) || val < 1) {
+      sizeInput.value = Math.round(parseFloat(getComputedStyle(state.selectedEl).fontSize));
+      return;
+    }
+    val = Math.max(8, Math.min(val, 999));
+    pushUndo(state.selectedEl);
+    var draft = getDraft(state.selectedEl);
+    draft.fontSize = val + "px";
+    state.selectedEl.style.fontSize = val + "px";
+    sizeInput.value = val;
     sendState(); sendChangelog();
   }
 
