@@ -359,6 +359,35 @@
   toolbar.appendChild(alignWrap);
 
   // ═══════════════════════════════════════════════
+  // ── React Fiber: source location extraction ──
+  // ═══════════════════════════════════════════════
+
+  function getSourceLocation(el) {
+    // Primary: data-fixit-loc attribute injected by the webpack loader
+    if (el.dataset && el.dataset.fixitLoc) {
+      var parts = el.dataset.fixitLoc.split(":");
+      if (parts.length >= 3) {
+        // Format: "filepath:line:col" — filepath may contain colons (Windows drive)
+        var col = parseInt(parts.pop(), 10);
+        var line = parseInt(parts.pop(), 10);
+        var file = parts.join(":");
+        return { fileName: file, lineNumber: line, columnNumber: col };
+      }
+    }
+    // Fallback: React Fiber _debugSource (React < 19)
+    for (var key in el) {
+      if (key.startsWith("__reactFiber$") || key.startsWith("__reactInternalInstance$")) {
+        var fiber = el[key];
+        while (fiber) {
+          if (fiber._debugSource) return fiber._debugSource;
+          fiber = fiber.return;
+        }
+      }
+    }
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════
   // ── Utility: CSS escape, selectors ──
   // ═══════════════════════════════════════════════
 
@@ -440,6 +469,7 @@
 
         original: {
           selector: generateSelector(el),
+          source: getSourceLocation(el),
           tagName: el.tagName.toLowerCase(),
           id: el.id || "",
           className: typeof el.className === "string" ? el.className : "",
@@ -1015,11 +1045,13 @@
       var changes = computeChanges(el);
       if (changes.length === 0) return;
       entries.push({
-        selector: draft.original.selector, tagName: draft.original.tagName,
-        id: draft.original.id, className: draft.original.className,
-        textContent: draft.original.textContent, changes: changes,
+        selector: draft.original.selector, sourceLocation: draft.original.source || null,
+        tagName: draft.original.tagName, id: draft.original.id,
+        className: draft.original.className, textContent: draft.original.textContent,
+        changes: changes,
       });
     });
+    console.log("[Fixit overlay] sendChangelog:", entries.length, "entries", entries.length > 0 ? entries[0].changes : "none");
     notifyParent("changelog-update", { entries: entries });
   }
 
@@ -1112,6 +1144,7 @@
 
   function toolbarApplyColor(color) {
     if (!state.selectedEl) return;
+    console.log("[Fixit overlay] toolbarApplyColor:", color, "element:", state.selectedEl.tagName);
     pushUndo(state.selectedEl);
     var draft = getDraft(state.selectedEl);
     draft.color = color;
@@ -1382,6 +1415,8 @@
   function select(el) {
     getDraft(el);
     state.selectedEl = el;
+    // DEBUG: verify data-fixit-loc presence
+    console.log("[Fixit] select:", el.tagName, "data-fixit-loc:", el.getAttribute("data-fixit-loc"), "source:", getDraft(el).original.source);
     var rect = el.getBoundingClientRect();
     positionBox(selectBox, rect);
     selectBox.style.display = "block";
@@ -1394,10 +1429,12 @@
     hoverBox.style.display = "none";
     warningBadge.style.display = "none";
     showToolbar(el);
+    var source = getDraft(el).original.source;
     notifyParent("selected", {
       tag: el.tagName.toLowerCase(), id: el.id,
       className: typeof el.className === "string" ? el.className : "",
       label: elementLabel(el), boxModel: getBoxModelData(el),
+      sourceLocation: source || null,
     });
   }
 
@@ -1413,7 +1450,13 @@
 
   // ── Communication ──
   function notifyParent(type, data) {
-    window.parent.postMessage(Object.assign({ source: "fixit-overlay", type: type }, data), "*");
+    var msg = Object.assign({ source: "fixit-overlay", type: type }, data);
+    console.log("[Fixit overlay] notifyParent:", type, "keys:", Object.keys(msg).join(","), "parent===self:", window.parent === window);
+    try {
+      window.parent.postMessage(msg, "*");
+    } catch (err) {
+      console.error("[Fixit overlay] postMessage FAILED:", err);
+    }
   }
   function sendState() {
     if (!state.selectedEl) return;
@@ -1443,6 +1486,47 @@
         }
       }
       sendState(); sendChangelog();
+    }
+    if (msg.type === "clear-drafts") {
+      // Remove all draft inline styles from elements
+      state.drafts.forEach(function (draft, el) {
+        if (!draft.original) return;
+        // Restore original inline styles
+        el.style.color = "";
+        el.style.backgroundColor = "";
+        el.style.fontFamily = "";
+        el.style.fontSize = "";
+        el.style.textAlign = "";
+        el.style.transform = "";
+        el.style.width = "";
+        el.style.height = "";
+        el.style.maxWidth = "";
+        el.style.minWidth = "";
+        el.style.overflow = "";
+        el.style.overflowWrap = "";
+        el.style.wordBreak = "";
+        el.style.whiteSpace = "";
+        el.style.flex = "";
+        el.style.boxSizing = "";
+        el.style.alignSelf = "";
+        el.style.justifySelf = "";
+        el.style.display = "";
+        el.style.transition = "";
+        // Disconnect text observers
+        if (el.__fixitTextObserver) {
+          el.__fixitTextObserver.disconnect();
+          delete el.__fixitTextObserver;
+        }
+      });
+      state.drafts.clear();
+      state.undoStack = [];
+      state.redoStack = [];
+      // Re-initialize draft for selected element if any
+      if (state.selectedEl) {
+        getDraft(state.selectedEl);
+        updateToolbarState(state.selectedEl);
+      }
+      sendChangelog();
     }
   });
 
